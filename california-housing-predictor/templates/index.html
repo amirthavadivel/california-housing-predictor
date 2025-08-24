@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>California Housing Price Predictor</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            max-width: 1000px; 
+            margin: 0 auto; 
+            padding: 20px; 
+            background-color: #f5f7f9;
+            color: #333;
+        }
+        .header { 
+            text-align: center; 
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, #3498db, #2c3e50);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .container { 
+            display: flex; 
+            gap: 30px; 
+            flex-wrap: wrap;
+        }
+        .form-container, .result-container { 
+            flex: 1; 
+            min-width: 300px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .form-group { 
+            margin-bottom: 15px; 
+        }
+        label { 
+            display: block; 
+            margin-bottom: 5px; 
+            font-weight: 500;
+        }
+        input { 
+            width: 100%; 
+            padding: 10px; 
+            box-sizing: border-box; 
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button { 
+            background-color: #2ecc71; 
+            color: white; 
+            padding: 12px 20px; 
+            border: none; 
+            border-radius: 4px;
+            cursor: pointer; 
+            font-size: 16px;
+            width: 100%;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #27ae60;
+        }
+        .result { 
+            margin-top: 20px; 
+            padding: 20px; 
+            background-color: #e8f4fc; 
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+        .prediction {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .feature-info {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 3px;
+        }
+        .error {
+            color: #e74c3c;
+            padding: 10px;
+            background-color: #fadbd8;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        .loading {
+            text-align: center;
+            color: #3498db;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>California Housing Price Predictor</h1>
+        <p>Enter housing features to predict the median home value</p>
+    </div>
+    
+    <div class="container">
+        <div class="form-container">
+            <h2>Enter Property Details</h2>
+            <form id="predictionForm">
+                <div class="form-group">
+                    <label for="MedInc">Median Income (tens of thousands):</label>
+                    <input type="number" step="0.0001" id="MedInc" value="8.3252" required>
+                    <div class="feature-info">Median income in block group</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="HouseAge">House Age (years):</label>
+                    <input type="number" step="0.1" id="HouseAge" value="41.0" required>
+                    <div class="feature-info">Median house age in block group</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="AveRooms">Average Rooms:</label>
+                    <input type="number" step="0.000001" id="AveRooms" value="6.984127" required>
+                    <div class="feature-info">Average number of rooms per household</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="AveBedrms">Average Bedrooms:</label>
+                    <input type="number" step="0.000001" id="AveBedrms" value="1.023810" required>
+                    <div class="feature-info">Average number of bedrooms per household</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="Population">Population:</label>
+                    <input type="number" step="1" id="Population" value="322" required>
+                    <div class="feature-info">Block group population</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="AveOccup">Average Occupancy:</label>
+                    <input type="number" step="0.000001" id="AveOccup" value="2.555556" required>
+                    <div class="feature-info">Average number of household members</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="Latitude">Latitude:</label>
+                    <input type="number" step="0.01" id="Latitude" value="37.88" required>
+                    <div class="feature-info">Block group latitude</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="Longitude">Longitude:</label>
+                    <input type="number" step="0.01" id="Longitude" value="-122.23" required>
+                    <div class="feature-info">Block group longitude</div>
+                </div>
+                
+                <button type="submit">Predict Price</button>
+            </form>
+        </div>
+        
+        <div class="result-container">
+            <h2>Prediction Result</h2>
+            <div id="result" class="result" style="display: none;">
+                <p>Your prediction will appear here</p>
+            </div>
+            
+            <div id="loading" class="loading" style="display: none;">
+                <p>Making prediction...</p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Show loading, hide previous results
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+            
+            const formData = {
+                MedInc: parseFloat(document.getElementById('MedInc').value),
+                HouseAge: parseFloat(document.getElementById('HouseAge').value),
+                AveRooms: parseFloat(document.getElementById('AveRooms').value),
+                AveBedrms: parseFloat(document.getElementById('AveBedrms').value),
+                Population: parseFloat(document.getElementById('Population').value),
+                AveOccup: parseFloat(document.getElementById('AveOccup').value),
+                Latitude: parseFloat(document.getElementById('Latitude').value),
+                Longitude: parseFloat(document.getElementById('Longitude').value)
+            };
+            
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const data = await response.json();
+                
+                // Hide loading
+                document.getElementById('loading').style.display = 'none';
+                
+                if (data.success) {
+                    document.getElementById('result').innerHTML = `
+                        <h3>Prediction Result</h3>
+                        <div class="prediction">${data.formatted_prediction}</div>
+                        <p>Based on the features you provided:</p>
+                        <pre>${JSON.stringify(data.features, null, 2)}</pre>
+                    `;
+                } else {
+                    document.getElementById('result').innerHTML = `
+                        <div class="error">
+                            <h3>Error</h3>
+                            <p>${data.error}</p>
+                        </div>
+                    `;
+                }
+                
+                document.getElementById('result').style.display = 'block';
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('result').innerHTML = `
+                    <div class="error">
+                        <h3>Error</h3>
+                        <p>${error.message}</p>
+                    </div>
+                `;
+                document.getElementById('result').style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+    "feature_names": [
+        "MedInc",
+        "HouseAge",
+        "AveRooms",
+        "AveBedrms",
+        "Population",
+        "AveOccup",
+        "Latitude",
+        "Longitude"
+    ],
+    "feature_descriptions": [
+        "Median income in block group (tens of thousands)",
+        "Median house age in block group (years)",
+        "Average number of rooms per household",
+        "Average number of bedrooms per household",
+        "Block group population",
+        "Average number of household members",
+        "Block group latitude",
+        "Block group longitude"
+    ]
+}
